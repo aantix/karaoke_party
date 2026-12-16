@@ -1,0 +1,262 @@
+/*
+  The big screen. Everything here is sized in viewport units so it reads from across
+  a room on a TV and still fits a phone. Layers, back to front:
+    backdrop → background music video → karaoke video → dim → phase screens → effects → ticker → controls
+  Which layers show is driven purely by the data-phase attribute the server renders.
+*/
+.stage {
+  --ticker-h: clamp(2.6rem, 7.5vh, 5rem);
+  position: fixed; inset: 0; overflow: hidden;
+  background: var(--color-ink); color: var(--color-paper);
+  font-family: var(--font-sans);
+  user-select: none;
+}
+
+/* Backdrop: slow-moving color blobs and a mirror ball, visible whenever no video is playing. */
+.stage-backdrop { position: absolute; inset: 0; background: var(--color-plum); overflow: hidden; }
+.stage-backdrop i { position: absolute; width: 70vmax; height: 70vmax; border-radius: 50%; filter: blur(9vmax); opacity: 0.75; will-change: transform; }
+.stage-backdrop i:nth-child(1) { background: var(--color-mic); left: -25vmax; top: -30vmax; animation: blob-a 19s ease-in-out infinite alternate; }
+.stage-backdrop i:nth-child(2) { background: var(--color-lagoon); right: -30vmax; top: 10vmax; animation: blob-b 23s ease-in-out infinite alternate; }
+.stage-backdrop i:nth-child(3) { background: var(--color-tang); left: 15vmax; bottom: -45vmax; animation: blob-c 27s ease-in-out infinite alternate; }
+@keyframes blob-a { to { transform: translate3d(35vmax, 25vmax, 0) scale(1.2); } }
+@keyframes blob-b { to { transform: translate3d(-40vmax, -15vmax, 0) scale(0.85); } }
+@keyframes blob-c { to { transform: translate3d(-20vmax, -30vmax, 0) scale(1.15); } }
+
+.mirror-ball {
+  position: absolute; left: 50%; top: -3vmin; width: 26vmin; height: 26vmin; margin-left: -13vmin;
+  border-radius: 50%;
+  background:
+    repeating-linear-gradient(0deg, rgb(23 4 61 / 0.55) 0 2px, transparent 2px 2.6vmin),
+    repeating-linear-gradient(90deg, rgb(23 4 61 / 0.55) 0 2px, transparent 2px 2.6vmin),
+    radial-gradient(circle at 32% 28%, #fff 0, #e9e4ff 18%, #9d8fe0 48%, #3b2a8c 78%, #17043d 100%);
+  background-size: 200% 100%, 200% 100%, 100% 100%;
+  box-shadow: 0 0 8vmin rgb(255 255 255 / 0.35);
+  animation: ball-spin 6s linear infinite, ball-bob 5s ease-in-out infinite alternate;
+}
+.mirror-ball::before { content: ""; position: absolute; left: 50%; bottom: 100%; width: 0.5vmin; height: 12vmin; background: rgb(255 255 255 / 0.5); }
+.mirror-dots {
+  position: absolute; left: 50%; top: 10vmin; width: 240vmax; height: 240vmax; margin: -120vmax 0 0 -120vmax;
+  background-image: radial-gradient(circle, rgb(255 255 255 / 0.55) 0 0.45vmin, transparent 0.6vmin);
+  background-size: 11vmin 11vmin;
+  mask-image: radial-gradient(circle, #000 0, transparent 62%);
+  animation: dots-turn 60s linear infinite;
+}
+@keyframes ball-spin { to { background-position: -26vmin 0, -26vmin 0, 0 0; } }
+@keyframes ball-bob { to { transform: translateY(1.5vmin); } }
+@keyframes dots-turn { to { transform: rotate(360deg); } }
+
+/* Video layers. The iframes ignore the pointer so YouTube's hover chrome never shows. */
+.stage-layer { position: absolute; inset: 0; opacity: 0; transition: opacity 2.4s ease; background: #000; }
+.stage-layer iframe, .stage-layer > div { position: absolute; inset: 0; width: 100%; height: 100%; border: 0; pointer-events: none; }
+#bg-layer.is-playing { opacity: 1; }
+.stage[data-phase="singing"] #bg-layer { opacity: 0; }
+#karaoke-layer { z-index: 2; }
+.stage[data-phase="singing"] #karaoke-layer { opacity: 1; }
+
+.stage-dim { position: absolute; inset: 0; z-index: 3; background: rgb(23 4 61 / 0); transition: background 1.4s ease; pointer-events: none; }
+.stage[data-phase="callup"] .stage-dim,
+.stage[data-phase="roast"] .stage-dim,
+.stage[data-phase="interstitial"] .stage-dim { background: rgb(23 4 61 / 0.86); }
+.stage[data-phase="jukebox"] .stage-dim { background: linear-gradient(rgb(23 4 61 / 0.5), transparent 22%, transparent 70%, rgb(23 4 61 / 0.55)); }
+
+.screen {
+  position: absolute; inset: 0 0 var(--ticker-h) 0; z-index: 5;
+  display: grid; place-items: center; align-content: center; gap: 2.2vh;
+  padding: 5vh 5vw; text-align: center;
+}
+.screen h1, .screen h2 { margin: 0; font-family: var(--font-display); font-weight: 400; line-height: 0.98; }
+.screen p { margin: 0; }
+
+/* ---------- Call-up: "you're next, get to the mic" ---------- */
+.callup-kicker { font-size: clamp(1.1rem, 3.4vmin, 3rem); font-weight: 800; padding: 0.3em 1em; background: var(--color-mic); color: var(--color-ink); border: 0.5vmin solid var(--color-ink); border-radius: 999px; transform: rotate(-2deg); animation: pop-in 0.5s cubic-bezier(0.2, 1.6, 0.4, 1) both; }
+.callup-name { font-size: min(24vh, calc(150vw / var(--chars))); color: var(--color-paper); text-shadow: 0.06em 0.06em 0 var(--color-ink); white-space: nowrap; }
+.callup-name span { display: inline-block; animation: var(--enter) 0.7s cubic-bezier(0.2, 1.4, 0.4, 1) calc(0.25s + var(--i) * 0.06s) both, letter-sing 0.35s linear calc(1.4s + var(--i) * 0.14s) forwards; }
+.callup-name.enter-slam { --enter: enter-slam; }
+.callup-name.enter-drop { --enter: enter-drop; }
+.callup-name.enter-flip { --enter: enter-flip; }
+.callup-name.enter-spin { --enter: enter-spin; }
+@keyframes enter-slam { from { transform: scale(4); opacity: 0; } }
+@keyframes enter-drop { from { transform: translateY(-70vh) rotate(-25deg); opacity: 0; } }
+@keyframes enter-flip { from { transform: rotateX(90deg) translateY(1em); opacity: 0; } }
+@keyframes enter-spin { from { transform: rotate(360deg) scale(0); opacity: 0; } }
+@keyframes letter-sing { to { color: var(--color-lemon); } }
+
+.callup-song { font-size: clamp(1.3rem, 5.2vmin, 4.6rem); font-weight: 800; max-width: 88vw; animation: rise-in 0.6s ease 0.9s both; }
+.callup-intro { font-size: clamp(1.05rem, 3.5vmin, 3rem); font-weight: 600; max-width: 30em; line-height: 1.25; color: var(--color-lagoon); animation: rise-in 0.6s ease 1.5s both; }
+.callup-clock { display: flex; align-items: center; gap: 1.6vmin; font-size: clamp(1rem, 3vmin, 2.5rem); font-weight: 800; animation: rise-in 0.6s ease 2s both; }
+
+/* A countdown with no JavaScript: an animated integer rendered through a CSS counter. */
+@property --count { syntax: "<integer>"; initial-value: 0; inherits: false; }
+.countdown { display: inline-grid; place-items: center; min-width: 2.1em; height: 2.1em; padding: 0 0.3em; font-family: var(--font-display); font-size: 1.5em; background: var(--color-lemon); color: var(--color-ink); border: 0.5vmin solid var(--color-ink); border-radius: 999px; counter-reset: n var(--count); animation: count-down var(--secs) linear forwards; }
+.countdown::after { content: counter(n); }
+@keyframes count-down { from { --count: var(--from); } to { --count: 0; } }
+
+.drain { width: min(70vw, 60rem); height: 1.6vmin; min-height: 8px; border-radius: 999px; background: rgb(255 255 255 / 0.18); overflow: hidden; }
+.drain i { display: block; height: 100%; background: var(--color-lemon); border-radius: inherit; transform-origin: left; animation: drain var(--secs) linear forwards; }
+@keyframes drain { to { transform: scaleX(0); } }
+
+/* ---------- Verdict: the roast (or the kudos) ---------- */
+.screen-roast { grid-template-columns: minmax(0, auto) minmax(0, 1fr); column-gap: 5vw; text-align: left; align-items: center; }
+.screen-roast.no-photo { grid-template-columns: minmax(0, 1fr); text-align: center; justify-items: center; }
+.roast-photo { width: min(34vw, 52vh); transform: rotate(-5deg); animation: photo-drop 0.9s cubic-bezier(0.2, 1.3, 0.4, 1) 0.2s both; }
+.roast-photo.polaroid { padding: 1.2vmin 1.2vmin 0.4vmin; }
+.roast-photo figcaption { font-family: var(--font-display); font-size: clamp(1rem, 3vmin, 2.4rem); padding: 1.2vmin 0 1.6vmin; }
+@keyframes photo-drop { from { transform: translateY(-120vh) rotate(30deg); } }
+.roast-copy { display: grid; gap: 2.4vh; justify-items: inherit; }
+.roast-who { font-size: clamp(1rem, 2.8vmin, 2.2rem); font-weight: 700; opacity: 0.85; }
+.roast-headline { font-size: clamp(2rem, 9.5vmin, 9rem); color: var(--color-lemon); text-shadow: 0.05em 0.05em 0 var(--color-ink); }
+.roast-text { font-size: clamp(1.4rem, 6vmin, 5.4rem); font-weight: 800; line-height: 1.12; max-width: 18em; text-wrap: balance; }
+/* Words light up one after another, like a lyric line. */
+.roast-text span { opacity: 0.22; animation: word-on 0.25s ease calc(1.1s + var(--i) * 0.16s) forwards; }
+@keyframes word-on { to { opacity: 1; } }
+.roast-meta { display: flex; flex-wrap: wrap; gap: 1.6vmin; justify-content: inherit; animation: rise-in 0.6s ease 3.2s both; }
+.screen-roast.no-photo .roast-meta { justify-content: center; }
+.roast-chip { padding: 0.35em 0.9em; font-size: clamp(0.95rem, 2.8vmin, 2.3rem); font-weight: 800; color: var(--color-ink); border: 0.45vmin solid var(--color-ink); border-radius: 999px; box-shadow: 0.6vmin 0.6vmin 0 var(--color-ink); }
+.roast-chip.award { background: var(--color-lemon); transform: rotate(-1.5deg); }
+.roast-chip.score { background: var(--color-lagoon); transform: rotate(1deg); }
+.screen-roast.is-kudos .roast-headline { color: var(--color-lagoon); }
+
+/* Five ways for the headline to arrive; the MC picks one per performance. */
+.banner-stamp .roast-headline { animation: banner-stamp 0.55s cubic-bezier(0.2, 1.5, 0.4, 1) 0.5s both; transform: rotate(-3deg); }
+@keyframes banner-stamp { from { transform: scale(5) rotate(14deg); opacity: 0; } }
+.banner-neon .roast-headline { color: #fff; text-shadow: 0 0 0.1em #fff, 0 0 0.35em var(--color-mic), 0 0 0.9em var(--color-mic); animation: banner-neon 2.6s linear 0.4s both; }
+@keyframes banner-neon { 0%, 12%, 16%, 30%, 34% { opacity: 0.15; } 10%, 14%, 28%, 32%, 40%, 100% { opacity: 1; } }
+.banner-glitch .roast-headline { animation: banner-glitch 1.1s steps(2, jump-none) 0.4s both; }
+@keyframes banner-glitch {
+  0% { opacity: 0; transform: translateX(-12vw) skewX(40deg); text-shadow: -0.12em 0 var(--color-mic), 0.12em 0 var(--color-lagoon); }
+  40% { opacity: 1; transform: translateX(3vw) skewX(-25deg); text-shadow: 0.1em 0 var(--color-mic), -0.1em 0 var(--color-lagoon); }
+  70% { transform: translateX(-1vw) skewX(10deg); text-shadow: -0.05em 0 var(--color-mic), 0.05em 0 var(--color-lagoon); }
+  100% { transform: none; text-shadow: 0.05em 0.05em 0 var(--color-ink); }
+}
+.banner-wobble .roast-headline { animation: pop-in 0.6s cubic-bezier(0.2, 1.6, 0.4, 1) 0.4s both, banner-wobble 1.4s ease-in-out 1s infinite alternate; }
+@keyframes banner-wobble { from { transform: rotate(-2.5deg) scale(1); } to { transform: rotate(2.5deg) scale(1.04); } }
+.banner-slide .roast-headline { animation: banner-slide 0.7s cubic-bezier(0.2, 1.2, 0.4, 1) 0.4s both; }
+@keyframes banner-slide { from { transform: translateX(110vw) skewX(-20deg); } }
+
+/* ---------- Interstitial: "your turn, scan to sing" ---------- */
+.screen-qr { grid-template-columns: auto minmax(0, 1fr); column-gap: 5vw; text-align: left; }
+.qr-card { width: min(40vw, 58vh); padding: 2.2vmin; background: #fff; border: 0.7vmin solid var(--color-ink); border-radius: 4vmin; box-shadow: 1.6vmin 1.6vmin 0 var(--color-mic); transform: rotate(-3deg); animation: pop-in 0.6s cubic-bezier(0.2, 1.5, 0.4, 1) both, qr-nudge 2.6s ease-in-out 1s infinite alternate; }
+.qr-card svg { display: block; width: 100%; height: auto; }
+@keyframes qr-nudge { to { transform: rotate(2deg) scale(1.03); } }
+.qr-copy { display: grid; gap: 2.6vh; justify-items: start; }
+.qr-title { font-size: clamp(2rem, 9vmin, 8.5rem); }
+.qr-url { font-size: clamp(1rem, 3.4vmin, 3rem); font-weight: 800; padding: 0.3em 0.8em; background: var(--color-lemon); color: var(--color-ink); border: 0.45vmin solid var(--color-ink); border-radius: 1.5vmin; word-break: break-all; }
+.qr-options { margin: 0; padding: 0; list-style: none; display: grid; gap: 1vh; font-size: clamp(1rem, 3.3vmin, 2.8rem); font-weight: 700; }
+.qr-options li { animation: rise-in 0.5s ease both; }
+.qr-options li:nth-child(1) { animation-delay: 0.6s; } .qr-options li:nth-child(2) { animation-delay: 0.9s; } .qr-options li:nth-child(3) { animation-delay: 1.2s; }
+
+/* ---------- Heads-up display: corner chips shown over the music video ---------- */
+.hud { position: absolute; z-index: 6; }
+.hud-chip { display: inline-flex; align-items: center; gap: 0.6em; max-width: 46vw; padding: 0.45em 1em; font-size: clamp(0.85rem, 2.3vmin, 1.9rem); font-weight: 800; color: var(--color-ink); background: var(--color-paper); border: 0.4vmin solid var(--color-ink); border-radius: 999px; box-shadow: 0.6vmin 0.6vmin 0 var(--color-ink); }
+.hud-chip span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.hud-now { left: 2.5vw; top: 3vh; }
+.hud-now .hud-chip { background: var(--color-lagoon); }
+.hud-now:has(#now-playing:empty) { display: none; }
+.stage:not([data-phase="jukebox"]) .hud-now { display: none; }
+.hud-next { right: 2.5vw; top: 3vh; display: grid; gap: 1vh; justify-items: end; }
+.hud-next .hud-chip { background: var(--color-lemon); }
+.hud-next .drain { width: 100%; }
+.hud-singing { left: 2.5vw; top: 3vh; }
+.hud-singing .hud-chip { background: var(--color-mic); }
+.hud-qr { right: 2.5vw; bottom: calc(var(--ticker-h) + 3vh); display: grid; justify-items: center; gap: 0.8vmin; width: clamp(6.5rem, 17vmin, 13rem); padding: 1.2vmin; background: #fff; color: var(--color-ink); border: 0.5vmin solid var(--color-ink); border-radius: 2.2vmin; box-shadow: 0.9vmin 0.9vmin 0 var(--color-mic); transform: rotate(3deg); font-size: clamp(0.7rem, 1.9vmin, 1.5rem); font-weight: 800; text-align: center; line-height: 1.1; }
+.hud-qr svg { display: block; width: 100%; height: auto; }
+
+/* The MC heckling the room between singers: five lines taking turns, all in CSS. */
+.banter { position: absolute; z-index: 6; left: 2.5vw; bottom: calc(var(--ticker-h) + 4vh); width: min(58vw, 46rem); height: 22vh; pointer-events: none; }
+.banter p { position: absolute; left: 0; bottom: 0; margin: 0; padding: 0.5em 0.9em; font-size: clamp(1.1rem, 3.8vmin, 3.2rem); font-weight: 800; line-height: 1.15; color: var(--color-ink); background: var(--color-paper); border: 0.5vmin solid var(--color-ink); border-radius: 2.4vmin 2.4vmin 2.4vmin 0; box-shadow: 0.8vmin 0.8vmin 0 var(--color-mic); opacity: 0; transform-origin: left bottom; animation: banter-turn 110s linear calc(6s + var(--i) * 22s) infinite; }
+@keyframes banter-turn {
+  0% { opacity: 0; transform: scale(0.4) rotate(-8deg); }
+  0.6%, 8% { opacity: 1; transform: scale(1) rotate(-1.5deg); }
+  8.6%, 100% { opacity: 0; transform: scale(0.9) translateY(2vh); }
+}
+
+/* Party photos drifting in over the music video. */
+.slideshow { position: absolute; inset: 0; z-index: 4; pointer-events: none; }
+.stage:not([data-phase="jukebox"]) .slideshow { opacity: 0; }
+.slide { position: absolute; width: clamp(9rem, 26vmin, 22rem); left: var(--left); top: var(--top); transform: translateY(130vh) rotate(calc(var(--tilt) * 4)); transition: transform 1.1s cubic-bezier(0.2, 1.1, 0.4, 1); }
+.slide.is-in { transform: translateY(0) rotate(var(--tilt)); }
+.slide.is-out { transform: translateX(-130vw) rotate(calc(var(--tilt) * -5)); transition-duration: 0.9s; transition-timing-function: ease-in; }
+
+/* Live camera bubble while someone sings. */
+.camera-pip { position: absolute; z-index: 7; right: 2.5vw; bottom: 4vh; width: clamp(7rem, 20vmin, 17rem); aspect-ratio: 4 / 3; overflow: hidden; border: 0.5vmin solid var(--color-paper); border-radius: 2.4vmin; box-shadow: 0 1vmin 3vmin rgb(0 0 0 / 0.5); opacity: 0; transition: opacity 0.8s ease; background: #000; }
+.stage[data-phase="singing"] .camera-pip.is-on { opacity: 1; }
+.camera-pip video { width: 100%; height: 100%; object-fit: cover; transform: scaleX(-1); }
+.camera-pip .rec { position: absolute; left: 0.7em; top: 0.5em; font-size: clamp(0.6rem, 1.5vmin, 1.1rem); font-weight: 800; color: #fff; text-shadow: 0 1px 3px #000; }
+.camera-pip .rec::before { content: ""; display: inline-block; width: 0.7em; height: 0.7em; margin-right: 0.4em; border-radius: 50%; background: #ff3b3b; animation: rec-blink 1.2s steps(2) infinite; }
+.camera-flash { position: fixed; inset: 0; z-index: 30; background: #fff; opacity: 0; pointer-events: none; }
+.camera-flash.is-firing { animation: flash 0.5s ease-out; }
+@keyframes rec-blink { 50% { opacity: 0.2; } }
+@keyframes flash { 0% { opacity: 0.85; } 100% { opacity: 0; } }
+
+/* Scrolling banner of guest messages and MC one-liners. */
+.ticker { position: absolute; left: 0; right: 0; bottom: 0; z-index: 8; height: var(--ticker-h); display: flex; align-items: center; overflow: hidden; background: var(--color-lemon); color: var(--color-ink); border-top: 0.5vmin solid var(--color-ink); transition: transform 0.8s ease; }
+.stage[data-phase="singing"] .ticker { transform: translateY(100%); }
+.ticker-track { display: flex; flex: none; width: max-content; animation: ticker var(--secs) linear infinite; will-change: transform; }
+.ticker-item { display: inline-flex; align-items: center; gap: 0.5em; padding: 0 1.6em; font-size: calc(var(--ticker-h) * 0.42); font-weight: 700; white-space: nowrap; }
+.ticker-item b { font-weight: 800; padding: 0.1em 0.6em; border-radius: 999px; background: var(--color-ink); color: var(--color-paper); }
+.ticker-item.from-mc b { background: var(--color-mic); color: var(--color-ink); }
+@keyframes ticker { to { transform: translateX(-50%); } }
+
+/* Host controls: barely there until the pointer comes near. */
+.stage-controls { position: absolute; z-index: 20; top: 1.2vh; left: 50%; transform: translateX(-50%); display: flex; gap: 0.5rem; padding: 0.4rem; border-radius: 999px; background: rgb(23 4 61 / 0.75); opacity: 0.16; transition: opacity 0.25s; user-select: none; }
+.stage-controls:hover, .stage-controls:focus-within { opacity: 1; }
+.stage-controls button, .stage-controls a { padding: 0.4rem 0.9rem; font: 800 0.85rem var(--font-sans); color: var(--color-ink); background: var(--color-paper); border: 2px solid var(--color-ink); border-radius: 999px; cursor: pointer; white-space: nowrap; text-decoration: none; }
+.stage-controls button:hover, .stage-controls a:hover { background: var(--color-lemon); }
+@media (hover: none) { .stage-controls { opacity: 0.55; } }
+
+/* Curtain shown until the host taps once (browsers won't play sound without a tap). */
+.stage-curtain { position: absolute; inset: 0; z-index: 40; display: grid; place-items: center; align-content: center; gap: 3vh; padding: 5vh 6vw; text-align: center; background: radial-gradient(120% 100% at 50% 0%, var(--color-grape), var(--color-ink)); transition: transform 0.9s cubic-bezier(0.7, 0, 0.3, 1); }
+.stage-curtain.is-open { transform: translateY(-105%); }
+.stage-curtain h1 { margin: 0; font-family: var(--font-display); font-weight: 400; font-size: clamp(2.4rem, 11vmin, 9rem); line-height: 0.98; }
+.stage-curtain p { margin: 0; font-size: clamp(1rem, 2.8vmin, 2rem); font-weight: 600; max-width: 34em; }
+.stage-curtain .btn { font-size: clamp(1.2rem, 4vmin, 3rem); padding: 0.6em 1.5em; }
+.stage-curtain .btn[disabled] { opacity: 0.6; cursor: progress; }
+
+.kiosk { width: min(30rem, 94vw); height: min(52rem, 90vh); padding: 0; border: 4px solid var(--color-ink); border-radius: 1.6rem; overflow: hidden; background: var(--color-grape); box-shadow: 10px 10px 0 var(--color-ink); }
+.kiosk::backdrop { background: rgb(23 4 61 / 0.8); }
+.kiosk iframe { width: 100%; height: calc(100% - 3.4rem); border: 0; display: block; }
+.kiosk-bar { display: flex; justify-content: space-between; align-items: center; height: 3.4rem; padding: 0 0.9rem; background: var(--color-ink); color: var(--color-paper); font-weight: 800; }
+
+@keyframes pop-in { from { transform: scale(0) rotate(-12deg); opacity: 0; } }
+@keyframes rise-in { from { transform: translateY(3vh); opacity: 0; } }
+
+/* ---------- Full-screen effects (all CSS; the MC chooses emojis and colors) ---------- */
+/* Behind the words (z-index 4, screens are 5): confetti should frame the joke, not cover it. */
+.fx { position: absolute; inset: 0; z-index: 4; overflow: hidden; pointer-events: none; }
+.fx > * { position: absolute; will-change: transform; }
+.fx-rain span { top: -12vmin; left: var(--x); font-size: var(--size); animation: fx-fall var(--dur) linear var(--delay) infinite both; }
+.fx-rise span { bottom: -12vmin; left: var(--x); font-size: var(--size); animation: fx-rise var(--dur) ease-in var(--delay) infinite both; }
+.fx-confetti i { top: -4vmin; left: var(--x); width: var(--size); height: calc(var(--size) * 1.8); background: var(--c); animation: fx-fall var(--dur) linear var(--delay) infinite both; }
+@keyframes fx-fall { from { transform: translate3d(0, 0, 0) rotate(0); } to { transform: translate3d(var(--drift), 125vh, 0) rotate(var(--rot)); } }
+@keyframes fx-rise { from { transform: translate3d(0, 0, 0) scale(0.6); opacity: 1; } 80% { opacity: 1; } to { transform: translate3d(var(--drift), -125vh, 0) scale(1.3) rotate(var(--rot)); opacity: 0; } }
+
+.fx-fireworks .burst { left: var(--x); top: var(--y); }
+.fx-fireworks .burst i { position: absolute; width: 1.1vmin; height: 1.1vmin; border-radius: 50%; background: var(--c); box-shadow: 0 0 1.4vmin var(--c); opacity: 0; animation: fx-burst 2.4s ease-out var(--delay) infinite; }
+@keyframes fx-burst {
+  0% { transform: rotate(var(--a)) translateY(0) scale(1.4); opacity: 1; }
+  55% { opacity: 1; }
+  100% { transform: rotate(var(--a)) translateY(calc(var(--r) * -1)) scale(0.3); opacity: 0; }
+}
+
+.fx-lasers i { left: var(--x); bottom: -10vh; width: 0.45vmin; height: 150vh; background: linear-gradient(to top, var(--c), transparent 90%); box-shadow: 0 0 1.6vmin var(--c); transform-origin: bottom center; mix-blend-mode: screen; animation: fx-sweep var(--dur) ease-in-out var(--delay) infinite alternate both; }
+.fx-spotlights i { left: var(--x); top: -18vh; width: 42vw; height: 170vh; background: linear-gradient(var(--c), transparent 82%); clip-path: polygon(46% 0, 54% 0, 100% 100%, 0 100%); opacity: 0.4; transform-origin: top center; mix-blend-mode: screen; animation: fx-sweep var(--dur) ease-in-out var(--delay) infinite alternate both; }
+@keyframes fx-sweep { from { transform: rotate(-38deg); } to { transform: rotate(38deg); } }
+
+/* Narrow or portrait screens: stack the two-column screens. */
+@media (max-aspect-ratio: 1 / 1) {
+  .screen-roast, .screen-qr { grid-template-columns: minmax(0, 1fr); text-align: center; justify-items: center; }
+  .qr-copy { justify-items: center; }
+  .roast-photo { width: min(60vw, 30vh); }
+  .qr-card { width: min(62vw, 36vh); }
+  .roast-meta { justify-content: center; }
+  .banter { width: 62vw; }
+  .hud-chip { max-width: 44vw; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .fx, .mirror-dots { display: none; }
+  .stage-backdrop i, .mirror-ball, .qr-card, .banner-wobble .roast-headline { animation: none; }
+}
+
+.stage-nudge { position: absolute; inset: 0; z-index: 35; display: grid; place-items: center; background: rgb(23 4 61 / 0.7); }
+.stage-nudge[hidden] { display: none; }

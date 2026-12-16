@@ -1,0 +1,23 @@
+<%# Dance floor: the music video fills the screen; chips and the MC's heckling float on top. %>
+<div class="hud hud-next">
+  <% if (next_up = up_next.first) %>
+    <div class="hud-chip">🎤 <span>Up next: <%= next_up.singer_name %>, <%= next_up.song_name %></span></div>
+    <div class="drain" style="--secs: <%= party.auto_advance_seconds %>s"><i></i></div>
+    <% if up_next.size > 1 %>
+      <div class="hud-chip" style="background: var(--color-paper)"><span>Then <%= up_next.drop(1).map(&:singer_name).to_sentence %></span></div>
+    <% end %>
+  <% else %>
+    <div class="hud-chip">🎤 <span>The mic is free. Scan to sing.</span></div>
+  <% end %>
+</div>
+
+<div class="banter" aria-live="off">
+  <% party.banter_lines.each_with_index do |line, index| %>
+    <p style="--i: <%= index %>"><%= line %></p>
+  <% end %>
+</div>
+
+<div class="hud hud-qr">
+  <%= qr_svg party_join_url(party) %>
+  <span>Scan to sing or pick a track</span>
+</div>

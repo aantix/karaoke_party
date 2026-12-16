@@ -1,0 +1,11 @@
+<header class="mx-auto flex max-w-5xl items-center justify-between gap-4 px-5 py-5">
+  <%= link_to "Karaoke Party", (authenticated? ? parties_path : root_path), class: "font-display text-2xl text-lemon" %>
+  <nav class="flex items-center gap-2">
+    <% if authenticated? %>
+      <%= link_to "Your parties", parties_path, class: "btn btn-small btn-quiet" %>
+      <%= button_to "Sign out", session_path, method: :delete, class: "btn btn-small btn-quiet" %>
+    <% else %>
+      <%= link_to "Sign in", new_session_path, class: "btn btn-small btn-quiet" %>
+    <% end %>
+  </nav>
+</header>

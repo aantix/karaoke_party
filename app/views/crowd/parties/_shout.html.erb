@@ -1,0 +1,26 @@
+<h1 class="mt-6 text-5xl">Say it on the big screen</h1>
+<p class="mt-2 font-semibold">Your message scrolls along the bottom of the TV all night. Heckle a friend. Hype the next singer.</p>
+
+<%= form_with url: crowd_shouts_path(code: @party.code), class: "sticker mt-5 space-y-3 p-5" do |form| %>
+  <% if kiosk? %>
+    <div>
+      <%= label_tag :singer_name, "Who's it from?", class: "field-label" %>
+      <%= text_field_tag :singer_name, nil, required: true, maxlength: 24, class: "field", autocomplete: "off" %>
+    </div>
+  <% end %>
+  <div>
+    <%= label_tag :body, "Your message", class: "field-label" %>
+    <%= text_area_tag :body, nil, rows: 3, required: true, maxlength: 140, class: "field", placeholder: "Mike, we all heard you practicing in the bathroom" %>
+    <p class="field-hint">140 characters. Your name shows next to it.</p>
+  </div>
+  <%= form.submit "Post to the big screen", class: "btn w-full" %>
+<% end %>
+
+<% if @shouts.any? %>
+  <h2 class="mt-8 text-3xl">On the banner now</h2>
+  <ul class="mt-3 space-y-2">
+    <% @shouts.each do |shout| %>
+      <li class="rounded-2xl border-[3px] border-ink bg-paper px-4 py-2 font-medium text-ink"><b><%= shout.author %>:</b> <%= shout.body %></li>
+    <% end %>
+  </ul>
+<% end %>

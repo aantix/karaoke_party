@@ -1,0 +1,8 @@
+<% content_for :title, "Plan a party" %>
+<%= render "shared/host_nav" %>
+<main class="mx-auto max-w-2xl px-5 pb-20">
+  <div class="sticker p-7">
+    <h1 class="text-5xl">Plan a party</h1>
+    <div class="mt-6"><%= render "form", party: @party %></div>
+  </div>
+</main>

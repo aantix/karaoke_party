@@ -1,0 +1,26 @@
+<% content_for :title, "Host a karaoke party" %>
+<%= render "shared/host_nav" %>
+<main class="mx-auto max-w-md px-5 pb-16">
+  <div class="sticker mt-6 p-7">
+    <h1 class="text-4xl">Host a party</h1>
+    <p class="mt-2 font-medium">Only the host needs an account. Guests just scan and sing.</p>
+    <div class="mt-4 space-y-3"><%= render "shared/flash" %><%= render "shared/errors", record: @user %></div>
+    <%= form_with model: @user, url: registration_path, class: "mt-5 space-y-4" do |form| %>
+      <div>
+        <%= form.label :name, "Your name", class: "field-label" %>
+        <%= form.text_field :name, autofocus: true, autocomplete: "given-name", class: "field", placeholder: "What the MC should call you" %>
+      </div>
+      <div>
+        <%= form.label :email_address, "Email", class: "field-label" %>
+        <%= form.email_field :email_address, required: true, autocomplete: "username", class: "field" %>
+      </div>
+      <div>
+        <%= form.label :password, class: "field-label" %>
+        <%= form.password_field :password, required: true, autocomplete: "new-password", minlength: 8, maxlength: 72, class: "field" %>
+        <p class="field-hint">At least 8 characters.</p>
+      </div>
+      <%= form.submit "Create account", class: "btn w-full" %>
+    <% end %>
+    <p class="mt-5 text-sm font-semibold">Already hosting? <%= link_to "Sign in", new_session_path, class: "underline" %></p>
+  </div>
+</main>

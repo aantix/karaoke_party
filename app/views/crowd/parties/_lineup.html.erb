@@ -1,0 +1,40 @@
+<h1 class="mt-6 text-5xl">The line-up</h1>
+
+<% if @queue.any? %>
+  <ol class="mt-5 space-y-3">
+    <% @queue.each_with_index do |performance, index| %>
+      <% mine = !kiosk? && performance.guest_id == current_guest.id %>
+      <li class="slip sticker <%= 'is-mine' if mine %>">
+        <span class="slip-number"><%= index + 1 %></span>
+        <div class="min-w-0 flex-1">
+          <p class="truncate text-lg font-extrabold"><%= performance.singer_name %><%= " (that's you)" if mine %></p>
+          <p class="truncate font-medium opacity-80"><%= performance.song_name %></p>
+        </div>
+        <% if mine %>
+          <%= button_to "Back out", crowd_performance_path(performance, code: @party.code), method: :delete, class: "btn btn-small btn-paper",
+                data: { turbo_confirm: "Pull your song from the line?" } %>
+        <% end %>
+      </li>
+    <% end %>
+  </ol>
+<% else %>
+  <div class="sticker mt-5 p-6 text-center">
+    <p class="text-2xl font-extrabold">The mic is free.</p>
+    <p class="mt-1 font-medium">Nobody's in line, which means no waiting. Somebody has to go first.</p>
+    <%= link_to "Pick a song", crowd_root_path(code: @party.code, tab: "sing"), class: "btn btn-mic mt-4" %>
+  </div>
+<% end %>
+
+<h2 class="mt-9 text-3xl">Jukebox requests</h2>
+<% if @tracks.any? %>
+  <ul class="mt-3 space-y-2">
+    <% @tracks.each do |track| %>
+      <li class="rounded-2xl border-[3px] border-ink bg-paper px-4 py-2 text-ink">
+        <p class="truncate font-extrabold"><%= track.title %></p>
+        <p class="text-sm font-semibold opacity-70">Picked by <%= track.guest.name %></p>
+      </li>
+    <% end %>
+  </ul>
+<% else %>
+  <p class="mt-2 font-semibold opacity-90">Nothing requested. The host's playlist is running the dance floor.</p>
+<% end %>

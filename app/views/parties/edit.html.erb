@@ -1,0 +1,13 @@
+<% content_for :title, "Settings for #{@party.name}" %>
+<%= render "shared/host_nav" %>
+<main class="mx-auto max-w-2xl px-5 pb-20">
+  <div class="sticker p-7">
+    <h1 class="text-5xl">Party settings</h1>
+    <div class="mt-6"><%= render "form", party: @party %></div>
+  </div>
+  <div class="mt-10 rounded-2xl border-2 border-dashed border-paper/50 p-5">
+    <p class="font-semibold">Deleting a party removes its line-up, messages and every photo in the album.</p>
+    <%= button_to "Delete this party", @party, method: :delete, class: "btn btn-small btn-tang mt-3",
+          data: { turbo_confirm: "Delete \"#{@party.name}\" and all of its photos? This can't be undone." } %>
+  </div>
+</main>

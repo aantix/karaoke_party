@@ -1,0 +1,16 @@
+<% seconds = party.auto_advance_seconds %>
+<% name = performance.singer_name %>
+<section class="screen screen-callup">
+  <p class="callup-kicker">Next singer to the stage</p>
+  <h1 class="callup-name enter-<%= %w[slam drop flip spin][performance.id % 4] %>" style="--chars: <%= [ name.length, 4 ].max %>" aria-label="<%= name %>">
+    <%= lettered name %>
+  </h1>
+  <p class="callup-song"><%= performance.song_name %></p>
+  <% if performance.intro_line.present? %><p class="callup-intro"><%= performance.intro_line %></p><% end %>
+  <div class="callup-clock">
+    <span class="countdown" style="--from: <%= seconds %>; --secs: <%= seconds %>s"></span>
+    <span>seconds to reach the mic</span>
+  </div>
+  <div class="drain" style="--secs: <%= seconds %>s"><i></i></div>
+</section>
+<%= fx_layer "spotlights", seed: performance.id, colors: %w[#ff2e93 #ffe14d #17e0c7 #ff8a1f] %>

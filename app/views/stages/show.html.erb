@@ -1,0 +1,97 @@
+<% content_for :title, "#{@party.name} stage" %>
+<%= turbo_stream_from @party %>
+<% request_track = @party.next_jukebox_track %>
+<% voice_kind = @party.voice_enabled? && Mc::Voice.enabled? ? @party.voice_kind : nil %>
+<% voice_url = voice_kind ? voice_party_stage_path(@party, performance_id: @performance.id, kind: voice_kind, v: @performance.voice_digest(voice_kind)) : "" %>
+<% slides = @snaps.map { |snap| { url: url_for(snap.media), kind: snap.kind, caption: snap.performance&.singer_name || @party.name } } %>
+
+<%# The server renders the phase; the stage controller reacts to these values changing
+    when a live refresh morphs the page. Elements marked data-turbo-permanent (video
+    players, camera, curtain) are never touched by a refresh. %>
+<div id="stage" class="stage" data-phase="<%= @party.phase %>"
+     data-controller="stage"
+     data-stage-phase-value="<%= @party.phase %>"
+     data-stage-seq-value="<%= @party.phase_seq %>"
+     data-stage-duration-value="<%= @party.auto_advance_seconds %>"
+     data-stage-advance-url-value="<%= advance_party_stage_path(@party) %>"
+     data-stage-video-value="<%= @performance&.video_id %>"
+     data-stage-performance-id-value="<%= @performance&.id.to_i %>"
+     data-stage-playlist-value="<%= @party.playlist_id %>"
+     data-stage-request-value="<%= (request_track ? { id: request_track.id, videoId: request_track.video_id, url: party_jukebox_track_path(@party, request_track) } : {}).to_json %>"
+     data-stage-camera-value="<%= @party.camera_enabled? %>"
+     data-stage-voice-value="<%= @party.voice_enabled? %>"
+     data-stage-snaps-url-value="<%= party_snaps_path(@party) %>"
+     data-stage-kiosk-url-value="<%= crowd_root_path(code: @party.code, kiosk: 1) %>"
+     data-stage-say-value="<%= @party.say_text %>"
+     data-stage-voice-url-value="<%= voice_url %>">
+
+  <div class="stage-backdrop" aria-hidden="true">
+    <i></i><i></i><i></i>
+    <div class="mirror-dots"></div>
+    <div class="mirror-ball"></div>
+  </div>
+
+  <div id="bg-layer" class="stage-layer" data-turbo-permanent data-stage-target="bgLayer"><div id="bg-player"></div></div>
+  <div id="karaoke-layer" class="stage-layer" data-turbo-permanent><div id="karaoke-player"></div></div>
+
+  <div class="slideshow" data-controller="slideshow" data-slideshow-items-value="<%= slides.to_json %>" aria-hidden="true">
+    <div id="slideshow-frame" data-turbo-permanent data-slideshow-target="frame"></div>
+  </div>
+
+  <div class="stage-dim"></div>
+
+  <%= render "stages/#{@party.phase}", party: @party, performance: @performance, up_next: @up_next %>
+
+  <div class="hud hud-now"><div class="hud-chip">♪ <span id="now-playing" data-turbo-permanent data-stage-target="nowPlaying"></span></div></div>
+
+  <div id="camera-pip" class="camera-pip" data-turbo-permanent data-stage-target="cameraPip">
+    <video autoplay muted playsinline data-stage-target="cameraVideo"></video>
+    <span class="rec">REC</span>
+  </div>
+  <div id="camera-flash" class="camera-flash" data-turbo-permanent data-stage-target="flash"></div>
+
+  <%= render "stages/ticker", party: @party, shouts: @shouts %>
+
+  <div class="stage-controls">
+    <button type="button" data-action="stage#openKiosk">Add a song</button>
+    <% case @party.phase when "jukebox" %>
+      <% if @up_next.any? %><button type="button" data-action="stage#advanceNow" data-stage-event-param="start_now">Call the next singer</button><% end %>
+    <% when "callup" %>
+      <button type="button" data-action="stage#advanceNow" data-stage-event-param="start_now">Start the song now</button>
+      <button type="button" data-action="stage#advanceNow" data-stage-event-param="skip">Skip this singer</button>
+    <% when "singing" %>
+      <button type="button" data-action="stage#advanceNow" data-stage-event-param="end_song">End the song</button>
+      <button type="button" data-action="stage#advanceNow" data-stage-event-param="skip">Stop without a verdict</button>
+    <% else %>
+      <button type="button" data-action="stage#advanceNow" data-stage-event-param="next">Keep it moving</button>
+    <% end %>
+    <%= link_to "Control room", party_path(@party), target: "_blank", rel: "noopener" %>
+  </div>
+
+  <div id="stage-nudge" class="stage-nudge" data-turbo-permanent data-stage-target="nudge" hidden>
+    <button type="button" class="btn btn-big" data-action="stage#unstick">Tap to start the music</button>
+  </div>
+
+  <dialog id="kiosk" class="kiosk" data-turbo-permanent data-stage-target="kiosk">
+    <div class="kiosk-bar">
+      <span>Add a song from here</span>
+      <button type="button" class="btn btn-small" data-action="stage#closeKiosk">Done</button>
+    </div>
+    <iframe title="Add a song" data-stage-target="kioskFrame"></iframe>
+  </dialog>
+
+  <div id="stage-curtain" class="stage-curtain" data-turbo-permanent data-stage-target="curtain">
+    <h1><span class="lyric"><%= @party.name %></span></h1>
+    <p>Put this screen where the whole room can see it and turn the volume up. Guests join at <b><%= party_join_label(@party) %></b></p>
+    <% if @opened_by_ip %>
+      <p class="toast toast-alert" style="max-width: 36em">
+        YouTube won't play karaoke tracks on a page opened by number (<%= request.host %>).
+        Open the stage at <b>http://localhost:<%= request.port %></b> on the computer running the app, or at your site's domain name.
+      </p>
+    <% end %>
+    <button type="button" class="btn" disabled data-stage-target="startButton" data-action="stage#start">Warming up the speakers</button>
+    <p style="font-size: clamp(.85rem, 2vmin, 1.3rem); opacity: .8">
+      <%= @party.camera_enabled? ? "Your browser will ask to use the camera so it can take photos of the singers." : "The camera is off for this party." %>
+    </p>
+  </div>
+</div>

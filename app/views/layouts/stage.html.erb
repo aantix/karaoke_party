@@ -1,0 +1,12 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <%# The stage must never reload itself mid-party: a reload stops the music and brings the
+        curtain back. Everywhere else, new styles or scripts trigger a full reload; here they wait
+        until the host reloads on purpose. %>
+    <%= render "shared/head", reload_on_new_assets: false %>
+  </head>
+  <body class="overflow-hidden">
+    <%= yield %>
+  </body>
+</html>

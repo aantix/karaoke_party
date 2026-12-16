@@ -1,0 +1,19 @@
+<% snap = performance.snaps.photos.recent.with_attached_media.first %>
+<section class="screen screen-roast banner-<%= performance.banner_name %> <%= 'no-photo' unless snap %> <%= 'is-kudos' if performance.mode == 'kudos' %>">
+  <% if snap %>
+    <figure class="polaroid roast-photo">
+      <%= image_tag url_for(snap.media), alt: "#{performance.singer_name} mid-song" %>
+      <figcaption><%= performance.singer_name %></figcaption>
+    </figure>
+  <% end %>
+  <div class="roast-copy">
+    <p class="roast-who"><%= performance.singer_name %> just sang <%= performance.song_name %></p>
+    <h1 class="roast-headline"><%= performance.headline %></h1>
+    <p class="roast-text"><%= worded performance.roast %></p>
+    <div class="roast-meta">
+      <% if performance.award.present? %><span class="roast-chip award">🏆 <%= performance.award %></span><% end %>
+      <% if performance.score.present? %><span class="roast-chip score"><%= performance.score %></span><% end %>
+    </div>
+  </div>
+</section>
+<%= fx_layer performance.effect_name, seed: performance.id, emojis: performance.effect_emojis, colors: performance.effect_colors %>

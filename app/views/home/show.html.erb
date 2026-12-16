@@ -1,0 +1,50 @@
+<% content_for :title, "Karaoke Party: the karaoke night that runs itself" %>
+<%= render "shared/host_nav" %>
+
+<main class="mx-auto max-w-5xl px-5 pb-20">
+  <div class="space-y-3"><%= render "shared/flash" %></div>
+
+  <section class="karaoke-screen mt-4 px-6 py-12 text-center sm:px-12 sm:py-20">
+    <h1 class="text-balance text-5xl sm:text-6xl lg:text-7xl">
+      <span class="lyric block">Your friends can't sing.</span>
+      <span class="lyric block" style="--lyric-delay: 2.9s; --lyric-time: 2.6s">We'll make sure they know.</span>
+    </h1>
+    <p class="mx-auto mt-8 max-w-2xl text-lg font-medium sm:text-xl">
+      Karaoke Party runs the whole night from one screen. It calls singers up, fades the dance music in and out,
+      takes the photos, and reviews every performance out loud.
+    </p>
+    <div class="mt-9 flex flex-wrap justify-center gap-4">
+      <% if authenticated? %>
+        <%= link_to "Go to your parties", parties_path, class: "btn btn-big" %>
+      <% else %>
+        <%= link_to "Host a party", new_registration_path, class: "btn btn-big" %>
+        <%= link_to "Sign in", new_session_path, class: "btn btn-big btn-paper" %>
+      <% end %>
+    </div>
+  </section>
+
+  <section class="sticker mx-auto mt-10 max-w-xl -rotate-1 p-6">
+    <h2 class="text-3xl">Here to sing?</h2>
+    <p class="mt-1 font-medium">Scan the code on the big screen, or type the party code shown under it.</p>
+    <%= form_with url: join_path, method: :get, class: "mt-4 flex gap-3" do |form| %>
+      <%= form.label :code, "Party code", class: "sr-only" %>
+      <%= form.text_field :code, class: "field", placeholder: "funky-llama-42", autocapitalize: "none", autocomplete: "off", required: true %>
+      <%= form.submit "Join the party", class: "btn btn-mic shrink-0" %>
+    <% end %>
+  </section>
+
+  <section class="mt-14 grid gap-6 md:grid-cols-3">
+    <article class="sticker rotate-1 p-6" style="background: var(--color-lemon)">
+      <h2 class="text-3xl">It runs the line</h2>
+      <p class="mt-2 font-medium">Guests scan a code, pick a song and get a number. The screen calls each singer up with a countdown, so nobody has to play bouncer.</p>
+    </article>
+    <article class="sticker -rotate-1 p-6" style="background: var(--color-lagoon)">
+      <h2 class="text-3xl">It plays the music</h2>
+      <p class="mt-2 font-medium">Your YouTube playlist fills the gaps, fades out when someone grabs the mic, and comes back the second they finish. Guests can add tracks too.</p>
+    </article>
+    <article class="sticker rotate-1 p-6" style="background: var(--color-mic)">
+      <h2 class="text-3xl">It has opinions</h2>
+      <p class="mt-2 font-medium">An AI host introduces every singer and delivers a verdict afterward. You can switch the roasts to compliments. You shouldn't, but you can.</p>
+    </article>
+  </section>
+</main>

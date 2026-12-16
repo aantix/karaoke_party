@@ -1,0 +1,8 @@
+<% if record.errors.any? %>
+  <div class="toast toast-alert" role="alert">
+    <p>That didn't save:</p>
+    <ul class="mt-1 list-disc pl-5 font-semibold">
+      <% record.errors.full_messages.each do |message| %><li><%= message %></li><% end %>
+    </ul>
+  </div>
+<% end %>

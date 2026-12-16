@@ -1,0 +1,171 @@
+@import "tailwindcss";
+
+/*
+  Karaoke Party design tokens.
+  Flat, saturated color fields with thick ink outlines and hard shadows, like stickers
+  on a songbook binder. The one flourish is the "lyric wipe": text that fills with
+  lemon yellow left to right, the way karaoke lyrics light up as they're sung.
+*/
+@theme static {
+  --font-display: "Bagel Fat One", "Arial Rounded MT Bold", ui-rounded, system-ui, sans-serif;
+  --font-sans: "Bricolage Grotesque", ui-sans-serif, system-ui, sans-serif;
+
+  --color-grape: #4a12c4;
+  --color-plum: #2a0a7a;
+  --color-ink: #17043d;
+  --color-mic: #ff2e93;
+  --color-lemon: #ffe14d;
+  --color-lagoon: #17e0c7;
+  --color-tang: #ff8a1f;
+  --color-paper: #fff7e8;
+}
+
+@layer base {
+  html { background: var(--color-grape); }
+  body {
+    font-family: var(--font-sans);
+    color: var(--color-paper);
+    background: var(--color-grape);
+    min-height: 100dvh;
+    -webkit-font-smoothing: antialiased;
+  }
+  h1, h2, .font-display { font-family: var(--font-display); font-weight: 400; line-height: 1.02; letter-spacing: 0.005em; }
+  :focus-visible { outline: 3px solid var(--color-lemon); outline-offset: 3px; }
+  ::selection { background: var(--color-lemon); color: var(--color-ink); }
+}
+
+@layer components {
+  .sticker {
+    background: var(--color-paper);
+    color: var(--color-ink);
+    border: 3px solid var(--color-ink);
+    border-radius: 1.35rem;
+    box-shadow: 6px 6px 0 var(--color-ink);
+  }
+
+  .btn {
+    display: inline-flex; align-items: center; justify-content: center; gap: 0.5rem;
+    padding: 0.8rem 1.4rem;
+    font-weight: 800; font-size: 1.05rem; line-height: 1.1; text-align: center;
+    color: var(--color-ink); background: var(--color-lemon);
+    border: 3px solid var(--color-ink); border-radius: 999px;
+    box-shadow: 4px 4px 0 var(--color-ink);
+    cursor: pointer;
+    transition: transform 90ms ease, box-shadow 90ms ease;
+  }
+  .btn:hover { transform: translate(-1px, -1px); box-shadow: 5px 5px 0 var(--color-ink); }
+  .btn:active { transform: translate(3px, 3px); box-shadow: 1px 1px 0 var(--color-ink); }
+  .btn-mic { background: var(--color-mic); }
+  .btn-lagoon { background: var(--color-lagoon); }
+  .btn-tang { background: var(--color-tang); }
+  .btn-paper { background: var(--color-paper); }
+  .btn-small { padding: 0.45rem 0.9rem; font-size: 0.9rem; box-shadow: 3px 3px 0 var(--color-ink); }
+  .btn-big { padding: 1.1rem 2rem; font-size: 1.35rem; }
+  .btn-quiet {
+    background: transparent; color: inherit; border-color: currentColor; box-shadow: none;
+  }
+  .btn-quiet:hover, .btn-quiet:active { box-shadow: none; transform: none; background: rgb(255 255 255 / 0.12); }
+
+  .field {
+    width: 100%;
+    padding: 0.85rem 1rem;
+    font-size: 1.0625rem; font-weight: 600;
+    color: var(--color-ink); background: #fff;
+    border: 3px solid var(--color-ink); border-radius: 1rem;
+  }
+  .field::placeholder { color: rgb(23 4 61 / 0.45); font-weight: 500; }
+  .field:focus { outline: 3px solid var(--color-lemon); outline-offset: 2px; }
+  .field-label { display: block; font-weight: 800; margin-bottom: 0.4rem; }
+  .field-hint { font-size: 0.9rem; opacity: 0.75; margin-top: 0.35rem; }
+
+  .switch { display: flex; gap: 0.85rem; align-items: flex-start; cursor: pointer; }
+  .switch input { appearance: none; flex: none; width: 3.1rem; height: 1.8rem; margin-top: 0.1rem; border: 3px solid var(--color-ink); border-radius: 999px; background: #d9d2c4; position: relative; cursor: pointer; transition: background 150ms; }
+  .switch input::after { content: ""; position: absolute; top: 1px; left: 1px; width: 1.25rem; height: 1.25rem; border-radius: 50%; background: var(--color-ink); transition: transform 150ms; }
+  .switch input:checked { background: var(--color-lagoon); }
+  .switch input:checked::after { transform: translateX(1.3rem); }
+
+  .toast {
+    padding: 0.8rem 1.1rem; font-weight: 700;
+    border: 3px solid var(--color-ink); border-radius: 1rem; box-shadow: 4px 4px 0 var(--color-ink);
+    color: var(--color-ink); background: var(--color-lagoon);
+  }
+  .toast-alert { background: var(--color-tang); }
+
+  .tag {
+    display: inline-flex; align-items: center; gap: 0.3rem;
+    padding: 0.15rem 0.6rem; font-size: 0.8rem; font-weight: 800;
+    border: 2px solid var(--color-ink); border-radius: 999px; background: var(--color-lemon); color: var(--color-ink);
+  }
+
+  /* The signature move: text that fills with color like a karaoke lyric being sung. */
+  .lyric {
+    background: linear-gradient(90deg, var(--color-lemon) 50%, var(--color-paper) 50%) 100% 0 / 200% 100%;
+    -webkit-background-clip: text; background-clip: text;
+    -webkit-text-fill-color: transparent; color: transparent;
+    animation: lyric-wipe var(--lyric-time, 2.2s) linear var(--lyric-delay, 0.4s) forwards;
+    /* Room for descenders: text clipped to its own background loses the tails of g and y otherwise. */
+    padding-bottom: 0.16em; margin-bottom: -0.16em;
+  }
+  .lyric-ink { background-image: linear-gradient(90deg, var(--color-mic) 50%, var(--color-ink) 50%); }
+
+  /* Guest pages: each tab owns a whole color, like flipping to a new card. */
+  .crowd { --page: var(--color-grape); --on-page: var(--color-paper); background: var(--page); color: var(--on-page); transition: background 250ms; }
+  .crowd[data-tab="sing"] { --page: var(--color-mic); --on-page: var(--color-ink); }
+  .crowd[data-tab="jukebox"] { --page: var(--color-lagoon); --on-page: var(--color-ink); }
+  .crowd[data-tab="shout"] { --page: var(--color-tang); --on-page: var(--color-ink); }
+  .crowd[data-tab="lineup"], .crowd[data-tab="join"] { --page: var(--color-grape); --on-page: var(--color-paper); }
+
+  .tabbar {
+    position: fixed; left: 0; right: 0; bottom: 0; z-index: 20;
+    display: grid; grid-template-columns: repeat(4, 1fr); gap: 0.4rem;
+    padding: 0.5rem 0.6rem calc(0.5rem + env(safe-area-inset-bottom));
+    background: var(--color-ink);
+  }
+  .tabbar-item {
+    display: flex; flex-direction: column; align-items: center; gap: 0.1rem;
+    padding: 0.45rem 0.2rem; border-radius: 0.9rem;
+    font-size: 0.8rem; font-weight: 800; color: var(--color-paper);
+  }
+  .tabbar-icon { font-size: 1.45rem; line-height: 1; }
+  .tabbar-item.is-current { background: var(--color-lemon); color: var(--color-ink); }
+
+  .result { display: block; overflow: hidden; }
+  .result > summary { display: flex; gap: 0.8rem; align-items: center; padding: 0.6rem; cursor: pointer; list-style: none; }
+  .result > summary::-webkit-details-marker { display: none; }
+  .result-thumb { flex: none; width: 6.2rem; aspect-ratio: 16 / 9; object-fit: cover; border-radius: 0.7rem; border: 2px solid var(--color-ink); background: var(--color-ink); }
+  .result[open] > summary { border-bottom: 3px dashed var(--color-ink); }
+
+  /* Line-up entries look like numbered deli tickets. */
+  .slip { display: flex; align-items: center; gap: 0.9rem; padding: 0.7rem 0.9rem; }
+  .slip-number {
+    flex: none; display: grid; place-items: center; width: 2.6rem; height: 2.6rem;
+    font-family: var(--font-display); font-size: 1.35rem;
+    background: var(--color-lemon); border: 3px solid var(--color-ink); border-radius: 50%;
+  }
+  .slip.is-mine { background: var(--color-lemon); }
+  .slip.is-mine .slip-number { background: var(--color-mic); }
+
+  .polaroid {
+    background: #fff; color: var(--color-ink);
+    padding: 0.55rem 0.55rem 0.2rem; border-radius: 0.35rem;
+    box-shadow: 0 0.6rem 1.6rem rgb(0 0 0 / 0.35);
+  }
+  .polaroid img, .polaroid video { display: block; width: 100%; aspect-ratio: 4 / 3; object-fit: cover; background: var(--color-ink); border-radius: 0.15rem; }
+  .polaroid figcaption { padding: 0.45rem 0.2rem 0.5rem; font-weight: 800; font-size: 0.9rem; text-align: center; line-height: 1.2; }
+
+  /* Landing page hero: a karaoke screen that sings its own headline. */
+  .karaoke-screen {
+    background:
+      radial-gradient(120% 90% at 50% 0%, rgb(255 255 255 / 0.14), transparent 60%),
+      var(--color-plum);
+    border: 4px solid var(--color-ink); border-radius: 2rem;
+    box-shadow: 10px 10px 0 var(--color-ink);
+  }
+}
+
+@keyframes lyric-wipe { to { background-position: 0 0; } }
+
+@media (prefers-reduced-motion: reduce) {
+  .lyric { animation-duration: 0.01s; animation-delay: 0s; }
+  .btn { transition: none; }
+}

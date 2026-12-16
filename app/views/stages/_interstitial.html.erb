@@ -1,0 +1,16 @@
+<section class="screen screen-qr">
+  <%= qr_svg party_join_url(party), class: "qr-card" %>
+  <div class="qr-copy">
+    <h1 class="qr-title">Your turn. Scan to pick a song.</h1>
+    <p class="qr-url"><%= party_join_label(party) %></p>
+    <ul class="qr-options">
+      <li>🎤 Get in line to sing</li>
+      <li>🎵 Add a track to the dance floor</li>
+      <li>📣 Post a message on this screen</li>
+    </ul>
+    <% if (next_up = up_next.first) %>
+      <div class="hud-chip" style="background: var(--color-lemon)">🎤 <span>Up next: <%= next_up.singer_name %>, <%= next_up.song_name %></span></div>
+    <% end %>
+  </div>
+</section>
+<%= fx_layer "confetti", seed: party.phase_seq, colors: %w[#ff2e93 #ffe14d #17e0c7 #ff8a1f #ffffff] %>

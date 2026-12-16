@@ -1,0 +1,19 @@
+<% content_for :title, "Join #{@party.name}" %>
+<% content_for :body_class, "crowd" %>
+<% content_for :tab, "join" %>
+<main class="mx-auto flex min-h-dvh max-w-md flex-col justify-center px-5 py-10">
+  <p class="text-lg font-bold text-lemon">You're invited to</p>
+  <h1 class="mt-1 text-6xl"><span class="lyric"><%= @party.name %></span></h1>
+  <div class="mt-5 space-y-3"><%= render "shared/flash" %></div>
+  <%= form_with url: crowd_guest_path(code: @party.code), class: "sticker mt-8 space-y-4 p-6" do |form| %>
+    <div>
+      <%= form.label :name, "What should we call you up as?", class: "field-label text-xl" %>
+      <%= form.text_field :name, required: true, maxlength: 24, autofocus: true, autocomplete: "given-name", class: "field", placeholder: "Your name or stage name" %>
+      <p class="field-hint">This goes on the big screen in very large letters.</p>
+    </div>
+    <%= form.submit "Join the party", class: "btn btn-big w-full" %>
+    <% if @party.social_networks.any? %>
+      <p class="field-hint">Heads up: the host has agreed that photos and clips from tonight can be posted on <%= @party.social_network_names.to_sentence %>.</p>
+    <% end %>
+  <% end %>
+</main>

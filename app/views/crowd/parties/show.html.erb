@@ -1,0 +1,32 @@
+<% content_for :title, @party.name %>
+<% content_for :body_class, "crowd" %>
+<% content_for :tab, @tab %>
+<%= turbo_stream_from @party %>
+
+<main class="mx-auto max-w-md px-4 pb-32 pt-4">
+  <header class="flex items-center justify-between gap-3">
+    <div class="min-w-0">
+      <p class="font-display truncate text-2xl leading-tight"><%= @party.name %></p>
+      <p class="text-sm font-bold opacity-80"><%= kiosk? ? "Adding from the big screen" : "Singing as #{current_guest.name}" %></p>
+    </div>
+    <% if !kiosk? && album_open? %><%= link_to "Photos", crowd_album_path(code: @party.code), class: "btn btn-small btn-paper shrink-0" %><% end %>
+  </header>
+
+  <% if (on_stage = @party.current_performance) && @party.phase.in?(%w[callup singing]) %>
+    <p class="mt-3 rounded-2xl border-[3px] border-ink bg-ink px-4 py-2 font-bold text-paper">
+      <%= @party.phase == "singing" ? "On stage now:" : "Walking up:" %>
+      <span class="text-lemon"><%= on_stage.singer_name %></span>, <%= on_stage.song_name %>
+    </p>
+  <% end %>
+
+  <div class="mt-3 space-y-3"><%= render "shared/flash" %></div>
+
+  <%= render @tab.in?(%w[sing jukebox]) ? "search" : @tab %>
+</main>
+
+<nav class="tabbar" aria-label="Party sections">
+  <%= tab_link "Sing", "🎤", "sing", @tab %>
+  <%= tab_link "Jukebox", "🎵", "jukebox", @tab %>
+  <%= tab_link "Shout", "📣", "shout", @tab %>
+  <%= tab_link "Line-up", "📋", "lineup", @tab %>
+</nav>

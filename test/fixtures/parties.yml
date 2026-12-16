@@ -1,0 +1,18 @@
+danas:
+  user: one
+  name: Dana's 40th
+  code: funky-llama-42
+  location: Columbus, Ohio
+  vibe: Half the room went to Ohio State.
+  playlist_url: https://www.youtube.com/playlist?list=PLabcdefghij1234567890
+  phase: jukebox
+  roast_level: spicy
+  break_seconds: 45
+
+mikes:
+  user: two
+  name: Mike's garage night
+  code: rowdy-moose-17
+  phase: jukebox
+  roast_level: mild
+  break_seconds: 45

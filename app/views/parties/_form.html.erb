@@ -1,0 +1,93 @@
+<%= form_with model: party, class: "space-y-7" do |form| %>
+  <%= render "shared/errors", record: party %>
+
+  <div>
+    <%= form.label :name, "Party name", class: "field-label" %>
+    <%= form.text_field :name, required: true, maxlength: 60, class: "field" %>
+  </div>
+
+  <div>
+    <%= form.label :location, "Where is the party?", class: "field-label" %>
+    <%= form.text_field :location, maxlength: 80, class: "field", placeholder: "Dana's basement, Columbus, Ohio" %>
+    <p class="field-hint">A venue, a city, or both. The MC works it into the jokes.</p>
+  </div>
+
+  <div>
+    <%= form.label :vibe, "Tell the MC about tonight", class: "field-label" %>
+    <%= form.text_area :vibe, rows: 3, maxlength: 500, class: "field", placeholder: "Dana's 40th. Half the room went to Ohio State. Mike thinks he can rap." %>
+    <p class="field-hint">Who's coming, what you're celebrating, inside jokes. The more you give the MC, the better the material.</p>
+  </div>
+
+  <div>
+    <%= form.label :playlist_url, "Dance floor playlist", class: "field-label" %>
+    <%= form.url_field :playlist_url, class: "field", placeholder: "https://www.youtube.com/playlist?list=..." %>
+    <p class="field-hint">Paste a public or unlisted YouTube playlist link. It plays between singers and fades out when someone steps up. Leave it empty and only guest requests will play. You can also search for one from the control room after saving.</p>
+  </div>
+
+  <div>
+    <%= form.label :break_seconds, "Music between singers", class: "field-label" %>
+    <%= form.select :break_seconds, Party::BREAK_CHOICES, {}, class: "field" %>
+  </div>
+
+  <fieldset class="space-y-4">
+    <legend class="field-label">The MC</legend>
+    <label class="switch">
+      <%= form.check_box :roasts_enabled %>
+      <span><b>Roast the singers</b><br><span class="field-hint">Off means over-the-top compliments only.</span></span>
+    </label>
+    <div>
+      <span class="field-label">How hard?</span>
+      <div class="flex flex-wrap gap-3">
+        <% { "mild" => "Mild", "spicy" => "Spicy", "savage" => "Savage" }.each do |value, label| %>
+          <label class="btn btn-small btn-paper has-[:checked]:bg-lemon cursor-pointer">
+            <%= form.radio_button :roast_level, value, class: "sr-only" %><%= label %>
+          </label>
+        <% end %>
+      </div>
+    </div>
+    <label class="switch">
+      <%= form.check_box :voice_enabled %>
+      <span><b>Say intros and verdicts out loud</b><br><span class="field-hint">
+        <%= Mc::Voice.enabled? ? "The MC speaks over the music, which dips while it talks." : "Uses the browser's built-in voice. Set an ElevenLabs key for a far better one." %>
+      </span></span>
+    </label>
+  </fieldset>
+
+  <fieldset class="space-y-4">
+    <legend class="field-label">Photos</legend>
+    <label class="switch">
+      <%= form.check_box :camera_enabled %>
+      <span><b>Take photos and short clips of singers</b><br><span class="field-hint">Uses the camera on the device showing the stage. Everything lands in the party album.</span></span>
+    </label>
+    <label class="switch">
+      <%= form.check_box :photo_roasts %>
+      <span><b>Let the AI see the photos</b><br><span class="field-hint">Sends one photo per song to the AI so it can joke about stage presence. Off by default.</span></span>
+    </label>
+    <label class="switch">
+      <%= form.check_box :album_private %>
+      <span><b>Keep the photo album private</b><br><span class="field-hint">Off: anyone with the party link can look through the album. On: only you can, when signed in.</span></span>
+    </label>
+  </fieldset>
+
+  <fieldset>
+    <legend class="field-label">Can we post highlights from this party on social media?</legend>
+    <p class="field-hint" style="margin-top: 0">
+      Tick each place you're happy for photos, clips and the MC's best lines to be shared.
+      Leave them all off and nothing from this party is ever posted.
+    </p>
+    <%= hidden_field_tag "party[social_networks][]", "", id: nil %>
+    <div class="mt-3 flex flex-wrap gap-3">
+      <% Party::SOCIAL_NETWORKS.each do |network, label| %>
+        <label class="btn btn-small btn-paper has-[:checked]:bg-lagoon cursor-pointer">
+          <%= check_box_tag "party[social_networks][]", network, party.shareable_on?(network), id: "party_social_#{network}", class: "sr-only" %>
+          <%= label %>
+        </label>
+      <% end %>
+    </div>
+  </fieldset>
+
+  <div class="flex flex-wrap gap-3">
+    <%= form.submit (party.new_record? ? "Create party" : "Save settings"), class: "btn btn-big" %>
+    <%= link_to "Cancel", (party.new_record? ? parties_path : party), class: "btn btn-big btn-paper" %>
+  </div>
+<% end %>

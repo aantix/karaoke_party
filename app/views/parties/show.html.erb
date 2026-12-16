@@ -1,0 +1,161 @@
+<% content_for :title, "#{@party.name} control room" %>
+<%= turbo_stream_from @party %>
+<%= render "shared/host_nav" %>
+<main class="mx-auto max-w-5xl px-5 pb-20">
+  <div class="flex flex-wrap items-end justify-between gap-4">
+    <div>
+      <h1 class="text-5xl sm:text-6xl"><%= @party.name %></h1>
+      <p class="mt-2 font-semibold opacity-90">
+        <%= [ @party.location, (@party.social_networks.any? ? "Highlights can be posted on #{@party.social_network_names.to_sentence}" : "Nothing from this party is posted on social media"),
+               (@party.album_private? ? "The photo album is private" : "Anyone with the party link can see the photo album") ].compact.join(". ") %>.
+      </p>
+      <p class="mt-1 text-lg font-semibold">
+        <% case @party.phase when "singing" %>On stage now: <%= @party.current_performance&.singer_name %>, singing <%= @party.current_performance&.song_name %>
+        <% when "callup" %>Calling up <%= @party.current_performance&.singer_name %>
+        <% when "roast" %>Delivering the verdict on <%= @party.current_performance&.singer_name %>
+        <% else %>Dance floor music is playing
+        <% end %>
+      </p>
+    </div>
+    <div class="flex flex-wrap gap-3">
+      <%= link_to "Open the stage", party_stage_path(@party), class: "btn btn-big btn-mic", target: "_blank", rel: "noopener" %>
+      <%= link_to "Settings", edit_party_path(@party), class: "btn btn-big btn-paper" %>
+    </div>
+  </div>
+  <div class="mt-5 space-y-3"><%= render "shared/flash" %></div>
+
+  <%# minmax(0, 1fr) lets long song titles truncate instead of pushing the page wider than a phone. %>
+  <div class="mt-8 grid grid-cols-[minmax(0,1fr)] gap-6 lg:grid-cols-[20rem_minmax(0,1fr)]">
+    <section class="sticker self-start p-6 text-center" data-controller="clipboard" data-clipboard-text-value="<%= party_join_url(@party) %>">
+      <h2 class="text-3xl">Invite guests</h2>
+      <%= qr_svg party_join_url(@party), class: "mx-auto mt-4 w-56 max-w-full [&_svg]:h-auto [&_svg]:w-full" %>
+      <p class="mt-4 break-all font-bold"><%= party_join_label(@party) %></p>
+      <div class="mt-4 flex flex-wrap justify-center gap-3">
+        <button type="button" class="btn btn-small" data-action="clipboard#copy" data-clipboard-target="button">Copy link</button>
+        <%= link_to "Photo album", crowd_album_path(code: @party.code), class: "btn btn-small btn-paper" %>
+      </div>
+      <p class="field-hint mt-4 text-left">The stage shows this code between songs. Phones need to be on the same Wi-Fi unless the app is hosted online.</p>
+    </section>
+
+    <div class="space-y-6">
+      <section class="sticker p-6">
+        <h2 class="text-3xl">Singers in line</h2>
+        <% if @queue.any? %>
+          <ol class="mt-4 space-y-3">
+            <% @queue.each_with_index do |performance, index| %>
+              <li class="slip rounded-2xl border-[3px] border-ink">
+                <span class="slip-number"><%= index + 1 %></span>
+                <div class="min-w-0 flex-1">
+                  <p class="truncate text-lg font-extrabold"><%= performance.singer_name %></p>
+                  <p class="truncate font-medium opacity-80"><%= performance.song_name %></p>
+                  <% if performance.note.present? %><p class="mt-1 text-sm font-medium italic opacity-70">"<%= performance.note %>"</p><% end %>
+                </div>
+                <div class="flex shrink-0 flex-col gap-2 sm:flex-row">
+                  <% unless index.zero? %><%= button_to "Move to front", party_performance_path(@party, performance), method: :patch, class: "btn btn-small" %><% end %>
+                  <%= button_to "Remove", party_performance_path(@party, performance), method: :delete, class: "btn btn-small btn-paper" %>
+                </div>
+              </li>
+            <% end %>
+          </ol>
+        <% else %>
+          <p class="mt-3 font-medium">Nobody's waiting. The stage keeps the music going and nags the room until someone signs up.</p>
+        <% end %>
+      </section>
+
+      <section id="playlist" class="sticker scroll-mt-4 p-6">
+        <h2 class="text-3xl">Dance floor playlist</h2>
+        <p class="mt-2 font-medium">
+          <% if @party.playlist_id %>
+            Playing between singers:
+            <%= link_to "open it on YouTube", "https://www.youtube.com/playlist?list=#{@party.playlist_id}", target: "_blank", rel: "noopener", class: "font-extrabold underline" %>.
+          <% else %>
+            No playlist yet, so only guest requests play between singers.
+          <% end %>
+          The stage switches as soon as you pick a new one, without interrupting a singer.
+        </p>
+
+        <%= form_with url: party_path(@party, anchor: "playlist"), method: :get, class: "mt-4 flex gap-3", data: { turbo_action: "replace" } do |form| %>
+          <%= form.label :playlist_q, "Find a playlist", class: "sr-only" %>
+          <%= form.search_field :playlist_q, value: @playlist_query, required: true, maxlength: 100, class: "field", placeholder: "Find a playlist: 90s dance party, yacht rock, wedding hits", autocomplete: "off", enterkeyhint: "search" %>
+          <%= form.submit "Search", class: "btn shrink-0" %>
+        <% end %>
+
+        <% if @playlist_query.present? && @playlists.blank? %>
+          <p class="mt-4 font-semibold">No playlists turned up for "<%= @playlist_query %>". Try fewer or different words.</p>
+        <% elsif @playlists.present? %>
+          <ul class="mt-4 space-y-3">
+            <% @playlists.each do |playlist| %>
+              <% current = playlist.playlist_id == @party.playlist_id %>
+              <li class="flex items-center gap-3 rounded-2xl border-[3px] border-ink p-2 <%= 'bg-lemon' if current %>">
+                <% if playlist.thumbnail_url.present? %>
+                  <img src="<%= playlist.thumbnail_url %>" alt="" class="result-thumb max-sm:w-16" loading="lazy">
+                <% end %>
+                <div class="min-w-0 flex-1">
+                  <p class="line-clamp-2 font-extrabold leading-snug"><%= playlist.title %></p>
+                  <p class="truncate text-sm font-semibold opacity-75">
+                    <%= [ (pluralize(playlist.video_count, "video") if playlist.video_count), ("by #{playlist.channel}" if playlist.channel.present?) ].compact.join(" ") %>
+                  </p>
+                  <% if playlist.samples.any? %>
+                    <p class="truncate text-sm font-medium opacity-75">Starts with <%= playlist.samples.to_sentence %></p>
+                  <% end %>
+                </div>
+                <% if current %>
+                  <span class="tag shrink-0">Playing now</span>
+                <% else %>
+                  <%= button_to "Play this", party_path(@party), method: :patch, params: { party: { playlist_url: playlist.url } }, class: "btn btn-small btn-mic shrink-0", form_class: "shrink-0" %>
+                <% end %>
+              </li>
+            <% end %>
+          </ul>
+        <% end %>
+
+        <details class="mt-5">
+          <summary class="cursor-pointer font-extrabold underline">Have a link already? Paste it instead</summary>
+          <%= form_with model: @party, class: "mt-3 flex flex-wrap gap-3 sm:flex-nowrap" do |form| %>
+            <%= form.label :playlist_url, "YouTube playlist link", class: "sr-only" %>
+            <%= form.url_field :playlist_url, value: nil, required: true, class: "field", placeholder: "Paste a YouTube playlist link", autocomplete: "off" %>
+            <%= form.submit "Switch playlist", class: "btn shrink-0" %>
+          <% end %>
+          <p class="field-hint">On YouTube, open a playlist and copy the page address (it contains <b>list=</b>). It has to be public or unlisted.</p>
+        </details>
+      </section>
+
+      <section class="sticker p-6">
+        <h2 class="text-3xl">Jukebox requests</h2>
+        <% if @tracks.any? %>
+          <ul class="mt-4 space-y-3">
+            <% @tracks.each do |track| %>
+              <li class="flex items-center gap-3">
+                <div class="min-w-0 flex-1">
+                  <p class="truncate font-extrabold"><%= track.title %></p>
+                  <p class="text-sm font-medium opacity-75">
+                    <%= track.status == "playing" ? "Playing now, picked by" : "Picked by" %> <%= track.guest.name %>
+                  </p>
+                </div>
+                <%= button_to "Remove", party_jukebox_track_path(@party, track), method: :delete, class: "btn btn-small btn-paper" %>
+              </li>
+            <% end %>
+          </ul>
+        <% else %>
+          <p class="mt-3 font-medium">No requests yet. Your playlist is in charge.</p>
+        <% end %>
+      </section>
+
+      <section class="sticker p-6">
+        <h2 class="text-3xl">Banner messages</h2>
+        <% if @shouts.any? %>
+          <ul class="mt-4 space-y-3">
+            <% @shouts.each do |shout| %>
+              <li class="flex items-start gap-3">
+                <p class="min-w-0 flex-1 font-medium"><b><%= shout.author %>:</b> <%= shout.body %></p>
+                <%= button_to "Remove", party_shout_path(@party, shout), method: :delete, class: "btn btn-small btn-paper" %>
+              </li>
+            <% end %>
+          </ul>
+        <% else %>
+          <p class="mt-3 font-medium">Nothing posted yet. Guest messages and the MC's one-liners scroll along the bottom of the stage.</p>
+        <% end %>
+      </section>
+    </div>
+  </div>
+</main>

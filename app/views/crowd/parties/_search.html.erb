@@ -1,0 +1,65 @@
+<% karaoke = @tab == "sing" %>
+<h1 class="mt-6 text-5xl"><%= karaoke ? "What are you singing?" : "What should we dance to?" %></h1>
+<p class="mt-2 font-semibold">
+  <%= karaoke ? "Search any song. We find the karaoke version." : "Pick a track for the dance floor. It plays between singers." %>
+</p>
+
+<%= form_with url: crowd_root_path(code: @party.code), method: :get, class: "mt-4 flex gap-2", data: { turbo_action: "replace" } do |form| %>
+  <%= form.hidden_field :tab, value: @tab %>
+  <% if kiosk? %><%= form.hidden_field :kiosk, value: 1 %><% end %>
+  <%= form.label :q, "Song or artist", class: "sr-only" %>
+  <%= form.search_field :q, value: @query, required: true, maxlength: 100, class: "field", placeholder: (karaoke ? "Dancing Queen" : "Uptown Funk"), autocomplete: "off", enterkeyhint: "search" %>
+  <%= form.submit "Search", class: "btn btn-paper shrink-0" %>
+<% end %>
+
+<% if @query.blank? %>
+  <p class="mt-6 font-bold">Stuck? Crowd favorites:</p>
+  <div class="mt-2 flex flex-wrap gap-2">
+    <% (karaoke ? [ "Don't Stop Believin'", "Dancing Queen", "Mr. Brightside", "Sweet Caroline", "Livin' on a Prayer", "Shallow", "Bohemian Rhapsody", "I Want It That Way", "Friends in Low Places", "Total Eclipse of the Heart" ]
+                : [ "Uptown Funk", "September", "Levitating", "Yeah!", "I Wanna Dance with Somebody", "Shut Up and Dance", "Hey Ya!", "Dancing in the Moonlight" ]).each do |song| %>
+      <%= link_to song, crowd_root_path(code: @party.code, tab: @tab, q: song), class: "btn btn-small btn-paper", data: { turbo_action: "replace" } %>
+    <% end %>
+  </div>
+<% elsif @results.blank? %>
+  <div class="sticker mt-6 p-5">
+    <p class="text-lg font-extrabold">Nothing turned up for "<%= @query %>".</p>
+    <p class="mt-1 font-medium">Try adding the artist's name, or check the spelling.</p>
+  </div>
+<% else %>
+  <%# Kept as-is across live refreshes so an open result (and a half-typed note) isn't collapsed when someone else joins the line. %>
+  <div id="results-<%= Digest::MD5.hexdigest("#{@tab}/#{@query.downcase}")[0, 12] %>" data-turbo-permanent class="mt-5 space-y-3">
+    <% @results.each do |result| %>
+      <details class="result sticker" name="result">
+        <summary>
+          <img src="<%= result.thumbnail_url %>" alt="" class="result-thumb" loading="lazy">
+          <div class="min-w-0 flex-1">
+            <p class="line-clamp-2 font-extrabold leading-snug"><%= result.title %></p>
+            <p class="mt-0.5 truncate text-sm font-semibold opacity-70"><%= [ result.channel, result.duration ].compact_blank.join(", ") %></p>
+            <% if result.preferred %><span class="tag mt-1">Pro karaoke track</span><% end %>
+          </div>
+        </summary>
+        <%= form_with url: (karaoke ? crowd_performances_path(code: @party.code) : crowd_jukebox_tracks_path(code: @party.code)), class: "space-y-3 p-4" do |form| %>
+          <% %i[video_id title channel thumbnail_url duration].each do |field| %>
+            <%= hidden_field_tag "video[#{field}]", result.public_send(field), id: nil %>
+          <% end %>
+          <% if kiosk? %>
+            <div>
+              <%= label_tag nil, (karaoke ? "Who's singing?" : "Who picked it?"), class: "field-label", for: "singer-#{result.video_id}" %>
+              <%= text_field_tag :singer_name, nil, id: "singer-#{result.video_id}", required: true, maxlength: 24, class: "field", autocomplete: "off" %>
+            </div>
+          <% end %>
+          <% if karaoke %>
+            <div>
+              <%= label_tag nil, "Anything else we should know?", class: "field-label", for: "note-#{result.video_id}" %>
+              <%= text_area_tag :note, nil, id: "note-#{result.video_id}", rows: 2, maxlength: 280, class: "field", placeholder: "Your hometown, your team, your hot takes" %>
+              <p class="field-hint">Optional. The MC will absolutely use it against you.</p>
+            </div>
+            <%= form.submit "Get in line with this song", class: "btn btn-mic w-full" %>
+          <% else %>
+            <%= form.submit "Add to the jukebox", class: "btn btn-lagoon w-full" %>
+          <% end %>
+        <% end %>
+      </details>
+    <% end %>
+  </div>
+<% end %>

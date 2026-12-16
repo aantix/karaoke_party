@@ -1,0 +1,15 @@
+<% content_for :title, "Reset your password" %>
+<%= render "shared/host_nav" %>
+<main class="mx-auto max-w-md px-5 pb-16">
+  <div class="sticker mt-6 p-7">
+    <h1 class="text-4xl">Forgot your password?</h1>
+    <div class="mt-4 space-y-3"><%= render "shared/flash" %></div>
+    <%= form_with url: passwords_path, class: "mt-5 space-y-4" do |form| %>
+      <div>
+        <%= form.label :email_address, "Email", class: "field-label" %>
+        <%= form.email_field :email_address, required: true, autofocus: true, autocomplete: "username", class: "field", value: params[:email_address] %>
+      </div>
+      <%= form.submit "Email me a reset link", class: "btn w-full" %>
+    <% end %>
+  </div>
+</main>

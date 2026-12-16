@@ -1,0 +1,17 @@
+<%# Guest messages and MC one-liners, repeated twice so the loop has no seam. %>
+<% items = shouts.map { |shout| [ shout.author, shout.body, shout.source ] } %>
+<% if items.size < 4 %>
+  <% items += [ [ "The MC", "Scan the code to post your own message on this banner.", "mc" ],
+                [ "The MC", "Requests are open: karaoke songs for the brave, dance tracks for everyone else.", "mc" ],
+                [ "The MC", "Every singer gets a photo and a review. Neither is optional.", "mc" ] ] %>
+<% end %>
+<% seconds = [ items.sum { |item| item[0].length + item[1].length + 8 } * 0.17, 22 ].max.round %>
+<div class="ticker" aria-hidden="true">
+  <div class="ticker-track" style="--secs: <%= seconds %>s">
+    <% 2.times do %>
+      <% items.each do |author, body, source| %>
+        <span class="ticker-item <%= 'from-mc' if source == 'mc' %>"><b><%= author %></b><%= body %></span>
+      <% end %>
+    <% end %>
+  </div>
+</div>

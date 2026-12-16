@@ -1,0 +1,28 @@
+<title><%= content_for(:title) || "Karaoke Party" %></title>
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="application-name" content="Karaoke Party">
+<meta name="theme-color" content="#4a12c4">
+<%# Live updates morph the page in place instead of replacing it, so videos keep playing and animations keep running. %>
+<meta name="turbo-refresh-method" content="morph">
+<meta name="turbo-refresh-scroll" content="preserve">
+<%= csrf_meta_tags %>
+<%= csp_meta_tag %>
+<%= yield :head %>
+<link rel="icon" href="/icon.png" type="image/png">
+<link rel="icon" href="/icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="/icon.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bagel+Fat+One&family=Bricolage+Grotesque:opsz,wght@12..96,400..800&display=swap" rel="stylesheet">
+<% if local_assigns.fetch(:reload_on_new_assets, true) %>
+  <%= stylesheet_link_tag :app, "data-turbo-track": "reload" %>
+  <%= javascript_importmap_tags %>
+<% else %>
+  <%# Same tags without Turbo's "reload the page when assets change" marker. %>
+  <%= stylesheet_link_tag :app %>
+  <%= tag.script Rails.application.importmap.to_json(resolver: self).html_safe, type: "importmap", nonce: request.content_security_policy_nonce %>
+  <%= javascript_importmap_module_preload_tags %>
+  <%= javascript_import_module_tag "application" %>
+<% end %>

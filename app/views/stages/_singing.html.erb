@@ -1,0 +1,7 @@
+<%# The karaoke video owns the screen. Only a small name chip stays up. %>
+<div class="hud hud-singing">
+  <div class="hud-chip">🎤 <span><%= performance.singer_name %></span></div>
+</div>
+<% if (next_up = up_next.first) %>
+  <div class="hud hud-next"><div class="hud-chip"><span>On deck: <%= next_up.singer_name %></span></div></div>
+<% end %>
