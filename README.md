@@ -1,6 +1,6 @@
-# Karaoke Party
+# Karaoke Party. Everyone's a headliner.
 
-https://github.com/user-attachments/assets/194694b5-99ca-45bc-b0ca-148ad757e68a
+https://github.com/user-attachments/assets/e09e8eb0-bcf8-4b5e-94bc-c7a27eb30da2
 
 A karaoke night that runs itself. One screen (laptop, tablet or phone, usually mirrored to a TV)
 plays the music and runs the show; guests join from their phones with a QR code.
