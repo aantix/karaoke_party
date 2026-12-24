@@ -1,5 +1,7 @@
 # Karaoke Party
 
+https://github.com/user-attachments/assets/194694b5-99ca-45bc-b0ca-148ad757e68a
+
 A karaoke night that runs itself. One screen (laptop, tablet or phone, usually mirrored to a TV)
 plays the music and runs the show; guests join from their phones with a QR code.
 
@@ -16,12 +18,6 @@ plays the music and runs the show; guests join from their phones with a QR code.
 - An AI MC (through [ruby_llm](https://rubyllm.com)) introduces singers, delivers a verdict after
   every song (a roast, or compliments if the host turns roasts off), picks the screen effect that
   goes with it, and heckles the room between songs.
-
-## Demo
-
-![Karaoke Party live stage walkthrough](docs/demo.gif)
-
-[Watch / download the full-resolution demo video (MP4)](docs/demo.mp4)
 
 ## Screenshots
 
