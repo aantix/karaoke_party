@@ -64,6 +64,49 @@ bin/dev              # app on http://localhost:3000
 3. Guests scan the QR code. On a home network the code points at this computer's local address,
    so phones need to be on the same Wi-Fi.
 
+## Recommended living room setup
+
+Two wireless mics, one mixer, one speaker, three cables. About $420 in total (Amazon prices, December 2026).
+
+| What | Pick | Price |
+| --- | --- | --- |
+| Mixer | [Behringer Xenyx 1002SFX](https://www.amazon.com/dp/B0CBWZWNBM), with built-in reverb | $139 |
+| Mics | [JBL Wireless Two Microphone System](https://www.amazon.com/dp/B08WHHWRST), two mics sharing one receiver | $90 |
+| Speaker | [Alto TX410](https://www.amazon.com/dp/B0DJT9CX1N), 10" with its own amp | $149 |
+| Laptop to mixer | [UGREEN 3.5mm to dual 1/4" cable, 6.6 ft](https://www.amazon.com/dp/B00ZKM3S4S) | $17 |
+| Mixer to speaker | [Cable Matters 1/4" TRS cable, 15 ft](https://www.amazon.com/dp/B07PDNJS19) | $15 |
+| Laptop to TV | [Highwings HDMI cable, 15 ft](https://www.amazon.com/dp/B0837K8Y14) | $10 |
+
+```
+mics  ~~~>  receiver  -->  mixer LINE IN 1
+laptop headphone jack  -->  mixer 3/4       mixer MAIN OUT (left)  -->  speaker
+laptop HDMI  ----------------------------------------------------->  TV (picture only)
+```
+
+### Hook it up
+
+Start with every volume down and the speaker off.
+
+1. **Mics:** charge the receiver, then plug it into **LINE IN** on mixer channel 1.
+2. **Laptop sound:** run the UGREEN cable from the headphone jack to **both** channel 3/4 inputs, left and right.
+3. **Speaker:** run the TRS cable from the mixer's left **MAIN OUT** to the speaker's input, and set the
+   speaker's input switch to **line**. Turn the speaker on last.
+4. **TV:** connect the HDMI cable, then choose **headphones** as the laptop's sound output. Laptops
+   like to send sound to the TV instead.
+5. **Turn on mono audio** in the laptop's accessibility settings, under Audio. With one speaker, half of a
+   stereo song goes missing without it.
+6. Open the stage, start the party, and bring up the music. Then bring up the mics until they sit just above it.
+7. **Reverb:** turn up **FX** on channel 1 and **FX TO MAIN** a little. Everyone sounds better. Program 16 is a good start.
+
+The music and the MC's voice both come out of the laptop, so that one cable carries the whole show.
+
+### Good to know
+
+- **Squealing?** Put the speaker in front of the singers, facing the crowd, and keep the mics from pointing at it.
+- **Skip Bluetooth for the music.** It can lag behind the lyrics on the screen.
+- **No headphone jack?** Use a USB-C to 3.5mm adapter.
+- **Bigger room?** Add a second TX410 and TRS cable on the right **MAIN OUT**, and turn mono audio back off.
+
 ## Settings (environment variables)
 
 | Variable | What it does |
