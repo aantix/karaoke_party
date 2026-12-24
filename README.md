@@ -1,5 +1,7 @@
 # Karaoke Party. Everyone's a headliner.
 
+[The greatest karaoke spots in the U.S., according to Jim](#greatest-karaoke-spots-in-the-us-according-to-jim)
+
 https://github.com/user-attachments/assets/e09e8eb0-bcf8-4b5e-94bc-c7a27eb30da2
 
 A karaoke night that runs itself. One screen (laptop, tablet or phone, usually mirrored to a TV)
@@ -113,3 +115,13 @@ run `bin/jobs` alongside the web server.
 bin/rails test          # models, search, the MC, and every host and guest flow
 bin/rails test:system   # drives the real stage in headless Chrome (needs internet for YouTube)
 ```
+
+## Greatest karaoke spots in the U.S., according to Jim
+
+- **Cat's Meow**, New Orleans, LA
+- **Ozzie's**, Seattle, WA
+- **The Bangkok Lounge**, Charleston, SC
+- **Alice's Lounge**, Chicago, IL
+- **The Mint Karaoke Lounge**, San Francisco, CA
+- **Festa**, San Francisco, CA
+- **Ramos Pizza**, Lincoln, NE
